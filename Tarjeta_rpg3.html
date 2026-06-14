@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Tarjeta de Personaje RPG</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0a0a0f;color:#eaeaea;font-family:'Segoe UI',Arial,sans-serif;padding:16px;min-height:100vh;}
+
+  /* ── Header ── */
+  .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .header h1{color:#00ffaa;font-size:1.3rem;letter-spacing:1px;text-shadow:0 0 10px #00ffaa66;}
+  .nav-btns{display:flex;gap:6px;}
+  .nav-btn{
+    padding:7px 12px;font-size:0.78rem;font-weight:bold;cursor:pointer;
+    border-radius:6px;border:1px solid #00ffaa55;background:#1a1a2e;
+    color:#aaddc0;letter-spacing:0.5px;transition:all 0.2s;
+  }
+  .nav-btn.active{background:#00ffaa22;border-color:#00ffaa;color:#00ffaa;}
+  .nav-btn:hover{background:#00ffaa11;border-color:#00ffaa;}
+
+  /* ── Views ── */
+  #view-card{display:block;}
+  #view-ranking{display:none;}
+
+  h2{color:#00ffaa;font-size:0.95rem;margin-bottom:10px;text-transform:uppercase;letter-spacing:1.5px;border-bottom:1px solid #00ffaa44;padding-bottom:6px;}
+  .card{border:1px solid #00ffaa44;background:#0f0f1a;padding:14px;margin-bottom:14px;border-radius:6px;box-shadow:0 0 12px #00ffaa11;}
+
+  /* Datos */
+  .datos-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .datos-grid input{width:100%;padding:7px 10px;background:#1a1a2e;color:#eaeaea;border:1px solid #00ffaa55;border-radius:4px;font-size:0.85rem;}
+  .datos-grid input:focus{outline:none;border-color:#00ffaa;}
+
+  /* Stat rows */
+  .stat-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+  .stat-label{width:130px;font-size:0.8rem;color:#aaddc0;flex-shrink:0;}
+  .stat-row button{width:26px;height:26px;background:#1a1a2e;color:#00ffaa;border:1px solid #00ffaa66;border-radius:4px;font-size:1rem;line-height:1;cursor:pointer;flex-shrink:0;transition:background 0.15s;}
+  .stat-row button:hover{background:#00ffaa22;}
+  .stat-row input[type=number]{width:66px;padding:4px;background:#1a1a2e;color:#00ffaa;border:1px solid #00ffaa55;border-radius:4px;font-size:0.82rem;text-align:center;-moz-appearance:textfield;}
+  .stat-row input[type=number]::-webkit-inner-spin-button,
+  .stat-row input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
+  .stat-row input[type=number]:focus{outline:none;border-color:#00ffaa;}
+
+  .rango-badge{flex:1;font-size:0.68rem;padding:2px 6px;border-radius:10px;border:1px solid #00ffaa33;background:#1a1a2e;color:#aaddc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .rango-badge.latente   {border-color:#888;color:#bbb;}
+  .rango-badge.despierto {border-color:#6688aa;color:#88aacc;}
+  .rango-badge.forjado   {border-color:#44aa77;color:#55cc88;}
+  .rango-badge.guerrero  {border-color:#aaaa00;color:#dddd44;}
+  .rango-badge.epico     {border-color:#aa6600;color:#ffaa00;}
+  .rango-badge.legendario{border-color:#cc3300;color:#ff6644;}
+  .rango-badge.mito      {border-color:#cc00ff;color:#ee66ff;animation:glow 1.5s infinite alternate;}
+  @keyframes glow{from{box-shadow:0 0 4px #cc00ff44;}to{box-shadow:0 0 10px #cc00ffcc;}}
+
+  .total-row{display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid #00ffaa33;font-size:0.9rem;font-weight:bold;color:#00ffaa;margin-top:4px;}
+  .rango-general-box{margin-top:10px;padding:10px 12px;border-radius:6px;border:1px solid #00ffaa44;background:#111122;font-size:0.82rem;}
+  .rg-titulo{font-size:1rem;font-weight:bold;color:#00ffaa;margin-bottom:4px;}
+  .rg-pasiva{color:#aaddc0;font-size:0.78rem;line-height:1.4;}
+
+  /* Entrenamiento */
+  .train-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+  .train-grid input,select{width:100%;padding:7px 10px;background:#1a1a2e;color:#eaeaea;border:1px solid #00ffaa55;border-radius:4px;font-size:0.85rem;}
+  select{margin-bottom:8px;}
+  select:focus,.train-grid input:focus{outline:none;border-color:#00ffaa;}
+  .btn-entrenar{width:100%;padding:10px;background:linear-gradient(135deg,#00ffaa22,#00ffaa44);color:#00ffaa;border:1px solid #00ffaa;border-radius:4px;font-size:0.9rem;font-weight:bold;cursor:pointer;letter-spacing:1px;transition:background 0.2s;}
+  .btn-entrenar:hover{background:linear-gradient(135deg,#00ffaa44,#00ffaa66);}
+  #bono-info{font-size:0.75rem;color:#ffcc44;margin-top:8px;padding:6px 8px;background:#1a1500;border:1px solid #ffcc4433;border-radius:4px;display:none;}
+
+  /* Escalas */
+  .scale-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #00ffaa11;font-size:0.82rem;}
+  .scale-row:last-child{border-bottom:none;}
+  .scale-val{color:#00ffaa;font-weight:bold;}
+
+  /* ── Guardar perfil ── */
+  .save-row{display:flex;gap:8px;margin-bottom:8px;}
+  .save-row input{flex:1;padding:7px 10px;background:#1a1a2e;color:#eaeaea;border:1px solid #00ffaa55;border-radius:4px;font-size:0.85rem;}
+  .save-row input:focus{outline:none;border-color:#00ffaa;}
+  .btn-save{padding:7px 14px;background:#00ffaa22;color:#00ffaa;border:1px solid #00ffaa;border-radius:4px;font-size:0.85rem;font-weight:bold;cursor:pointer;white-space:nowrap;}
+  .btn-save:hover{background:#00ffaa44;}
+  #save-status{font-size:0.75rem;color:#aaddc0;margin-top:4px;min-height:16px;}
+
+  /* ── Ranking ── */
+  .ranking-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .btn-refresh{padding:6px 12px;background:#1a1a2e;color:#00ffaa;border:1px solid #00ffaa55;border-radius:4px;font-size:0.78rem;cursor:pointer;}
+  .btn-refresh:hover{background:#00ffaa11;}
+
+  .rank-card{
+    display:flex;align-items:center;gap:10px;
+    padding:10px 12px;margin-bottom:8px;
+    border-radius:6px;border:1px solid #00ffaa22;background:#0f0f1a;
+    transition:border-color 0.2s;
+  }
+  .rank-card:hover{border-color:#00ffaa55;}
+  .rank-card.gold  {border-color:#ffcc00;background:#1a1500;}
+  .rank-card.silver{border-color:#aaaaaa;background:#141414;}
+  .rank-card.bronze{border-color:#cc7700;background:#150f00;}
+
+  .rank-pos{font-size:1.4rem;width:32px;text-align:center;flex-shrink:0;}
+  .rank-info{flex:1;min-width:0;}
+  .rank-name{font-size:0.9rem;font-weight:bold;color:#eaeaea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rank-titulo{font-size:0.72rem;color:#aaddc0;margin-top:1px;}
+  .rank-total{font-size:1rem;font-weight:bold;color:#00ffaa;text-align:right;flex-shrink:0;}
+
+  .rank-stats-mini{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;}
+  .rsm{font-size:0.62rem;padding:1px 5px;border-radius:8px;background:#1a1a2e;color:#778899;}
+
+  .rank-empty{text-align:center;color:#444;font-size:0.85rem;padding:30px 0;}
+
+  /* Toast */
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(40px);background:#00ffaa;color:#0a0a0f;padding:8px 18px;border-radius:20px;font-size:0.8rem;font-weight:bold;opacity:0;transition:all 0.3s;pointer-events:none;white-space:nowrap;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- Header con menú -->
+<div class="header">
+  <h1>🧍 RPG Fitness</h1>
+  <div class="nav-btns">
+    <button class="nav-btn active" id="btn-card" onclick="setView('card')">📋 Mi Tarjeta</button>
+    <button class="nav-btn" id="btn-ranking" onclick="setView('ranking')">🏆 Ranking</button>
+  </div>
+</div>
+
+<!-- ══════════════ VISTA: MI TARJETA ══════════════ -->
+<div id="view-card">
+
+  <!-- Datos -->
+  <div class="card">
+    <h2>Datos del personaje</h2>
+    <div class="datos-grid">
+      <input id="p-nombre" placeholder="Nombre">
+      <input placeholder="Edad">
+      <input placeholder="Peso (kg)">
+      <input placeholder="Altura (cm)">
+    </div>
+  </div>
+
+  <!-- Estadísticas -->
+  <div class="card">
+    <h2>Estadísticas</h2>
+    <div class="stat-row">
+      <span class="stat-label">⚔️ Fuerza</span>
+      <button onclick="cambiarStat('fuerza',-1)">−</button>
+      <input type="number" id="fuerza" value="0" step="0.01" oninput="recalcularTotal()">
+      <button onclick="cambiarStat('fuerza',1)">+</button>
+      <span class="rango-badge" id="rango-fuerza">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">💪 Res. Muscular</span>
+      <button onclick="cambiarStat('resMus',-1)">−</button>
+      <input type="number" id="resMus" value="0" step="0.01" oninput="recalcularTotal()">
+      <button onclick="cambiarStat('resMus',1)">+</button>
+      <span class="rango-badge" id="rango-resMus">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">⚡ Potencia</span>
+      <button onclick="cambiarStat('potencia',-1)">−</button>
+      <input type="number" id="potencia" value="0" step="0.01" oninput="recalcularTotal()">
+      <button onclick="cambiarStat('potencia',1)">+</button>
+      <span class="rango-badge" id="rango-potencia">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">🤸 Movilidad</span>
+      <button onclick="cambiarStat('movilidad',-1)">−</button>
+      <input type="number" id="movilidad" value="0" step="0.01" oninput="recalcularTotal()">
+      <button onclick="cambiarStat('movilidad',1)">+</button>
+      <span class="rango-badge" id="rango-movilidad">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">❤️ Res. Cardio</span>
+      <button onclick="cambiarStat('cardio',-1)">−</button>
+      <input type="number" id="cardio" value="0" step="0.01" oninput="recalcularTotal()">
+      <button onclick="cambiarStat('cardio',1)">+</button>
+      <span class="rango-badge" id="rango-cardio">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">🧠 Res. Psicológica</span>
+      <button onclick="cambiarStat('psico',-1)">−</button>
+      <input type="number" id="psico" value="0" step="0.01" oninput="recalcularTotal()">
+      <button onclick="cambiarStat('psico',1)">+</button>
+      <span class="rango-badge" id="rango-psico">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">🔥 Determinación</span>
+      <button onclick="cambiarStat('det',-1)">−</button>
+      <input type="number" id="det" value="0" step="0.01" oninput="recalcularTotal()">
+      <button onclick="cambiarStat('det',1)">+</button>
+      <span class="rango-badge" id="rango-det">—</span>
+    </div>
+    <div class="total-row"><span>TOTAL</span><span id="total">0.00</span></div>
+    <div class="rango-general-box" id="rango-general-box">
+      <div class="rg-titulo" id="rg-titulo">Humano Latente</div>
+      <div class="rg-pasiva" id="rg-pasiva">Sin beneficios.</div>
+    </div>
+  </div>
+
+  <!-- Guardar en ranking -->
+  <div class="card">
+    <h2>👥 Guardar en Ranking</h2>
+    <div class="save-row">
+      <input id="save-nombre" placeholder="Tu nombre de usuario">
+      <button class="btn-save" onclick="guardarPerfil()">💾 Guardar</button>
+    </div>
+    <div id="save-status"></div>
+  </div>
+
+  <!-- Leyenda -->
+  <div class="card">
+    <h2>📖 Leyenda de Rangos</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:0.78rem;">
+      <thead><tr style="border-bottom:1px solid #00ffaa33;color:#00ffaa;text-align:left;">
+        <th style="padding:5px 4px;">Rango</th><th style="padding:5px 4px;">Valor</th><th style="padding:5px 4px;">Bono</th>
+      </tr></thead>
+      <tbody>
+        <tr style="border-bottom:1px solid #ffffff0a;"><td style="padding:5px 4px;color:#bbb;">⬜ Latente</td><td style="padding:5px 4px;color:#888;">0–50</td><td style="padding:5px 4px;color:#666;">Sin pasivas</td></tr>
+        <tr style="border-bottom:1px solid #ffffff0a;"><td style="padding:5px 4px;color:#88aacc;">🔵 Despierto</td><td style="padding:5px 4px;color:#888;">51–100</td><td style="padding:5px 4px;color:#666;">Sin pasivas</td></tr>
+        <tr style="border-bottom:1px solid #ffffff0a;"><td style="padding:5px 4px;color:#55cc88;">🟢 Forjado</td><td style="padding:5px 4px;color:#888;">101–200</td><td style="padding:5px 4px;color:#55cc88;">+5% ganancia</td></tr>
+        <tr style="border-bottom:1px solid #ffffff0a;"><td style="padding:5px 4px;color:#dddd44;">🟡 Guerrero</td><td style="padding:5px 4px;color:#888;">201–350</td><td style="padding:5px 4px;color:#dddd44;">+10% / -5% fatiga</td></tr>
+        <tr style="border-bottom:1px solid #ffffff0a;"><td style="padding:5px 4px;color:#ffaa00;">🟠 ÉPICO</td><td style="padding:5px 4px;color:#888;">351–600</td><td style="padding:5px 4px;color:#ffaa00;">+15% / +1 rep gratis</td></tr>
+        <tr style="border-bottom:1px solid #ffffff0a;"><td style="padding:5px 4px;color:#ff6644;">🔴 LEGENDARIO</td><td style="padding:5px 4px;color:#888;">601–1000</td><td style="padding:5px 4px;color:#ff6644;">+20% / RM doble 1×/sem</td></tr>
+        <tr><td style="padding:5px 4px;color:#ee66ff;">✦ MITO</td><td style="padding:5px 4px;color:#888;">1001+</td><td style="padding:5px 4px;color:#ee66ff;">+30% / ×1.5 1 sesión/sem</td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:12px;border-top:1px solid #00ffaa22;padding-top:10px;">
+      <div style="font-size:0.75rem;color:#00ffaa;margin-bottom:6px;letter-spacing:1px;">RANGO GENERAL (SUMA TOTAL)</div>
+      <table style="width:100%;border-collapse:collapse;font-size:0.75rem;"><tbody>
+        <tr style="border-bottom:1px solid #ffffff0a;"><td style="padding:4px;color:#aaa;">Humano Latente</td><td style="padding:4px;color:#666;">0–350</td><td style="padding:4px;color:#666;">Sin beneficios</td></tr>
+        <tr style="border-bottom:1px solid #ffffff0a;"><td style="padding:4px;color:#55cc88;">Humano Forjado</td><td style="padding:4px;color:#666;">351–700</td><td style="padding:4px;color:#55cc88;">+5% XP/sesión</td></tr>
+        <tr style="border-bottom:1px solid #ffffff0a;"><td style="padding:4px;color:#dddd44;">Guerrero Integral</td><td style="padding:4px;color:#666;">701–1400</td><td style="padding:4px;color:#dddd44;">+10% XP/sesión</td></tr>
+        <tr style="border-bottom:1px solid #ffffff0a;"><td style="padding:4px;color:#ffaa00;">Campeón del Esfuerzo</td><td style="padding:4px;color:#666;">1401–2450</td><td style="padding:4px;color:#ffaa00;">+1 ejercicio extra/sesión</td></tr>
+        <tr style="border-bottom:1px solid #ffffff0a;"><td style="padding:4px;color:#ff6644;">ÉPICO — Avatar del Límite</td><td style="padding:4px;color:#666;">2451–4200</td><td style="padding:4px;color:#ff6644;">1 sesión/sem ×1.25</td></tr>
+        <tr style="border-bottom:1px solid #ffffff0a;"><td style="padding:4px;color:#ff4422;">LEGENDARIO — Mito Viviente</td><td style="padding:4px;color:#666;">4201–7000</td><td style="padding:4px;color:#ff4422;">RM semanal duplicado</td></tr>
+        <tr><td style="padding:4px;color:#ee66ff;">★ Singularidad Humana</td><td style="padding:4px;color:#666;">7001+</td><td style="padding:4px;color:#ee66ff;">+30% todas las ganancias</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+
+  <!-- Escalas -->
+  <div class="card">
+    <h2>⚠️ Escalas</h2>
+    <div class="scale-row"><span>Peligrosidad</span><span class="scale-val" id="peligro">-</span></div>
+    <div class="scale-row"><span>Poder equivalente</span><span class="scale-val" id="poder">-</span></div>
+    <div class="scale-row"><span>Título</span><span class="scale-val" id="titulo">-</span></div>
+  </div>
+
+  <!-- Entrenamiento -->
+  <div class="card">
+    <h2>🏋️ Entrenamiento</h2>
+    <div class="train-grid">
+      <input id="reps" type="number" placeholder="Repeticiones">
+      <input id="kg" type="number" placeholder="Kg levantados">
+    </div>
+    <select id="ejercicio">
+      <optgroup label="── Empuje ──">
+        <option>Flexiones</option><option>Flexión de Diamante</option><option>Flexión de puños</option>
+        <option>Flexión arquera</option><option>Flexión explosiva</option><option>Flexión pike</option>
+      </optgroup>
+      <optgroup label="── Jalón / Hombro ──">
+        <option>Dominadas</option><option>Dominadas asistidas</option><option>Dominadas negativas</option>
+        <option>Dominadas archer</option><option>Dominadas explosivas</option><option>Muscle Up</option>
+        <option>Curl barra</option><option>Curl mancuerna</option><option>Curl unilateral</option>
+        <option>Curl martillo</option><option>Curl concentrado</option><option>Press hombro</option>
+        <option>Elevaciones laterales</option><option>Remo mancuerna</option><option>Peso muerto</option>
+      </optgroup>
+      <optgroup label="── Piernas ──">
+        <option>Sentadilla libre</option><option>Goblet</option><option>Frontal</option>
+        <option>Búlgara</option><option>Con salto</option><option>Pistol squat</option>
+      </optgroup>
+      <optgroup label="── Core ──">
+        <option>Crunch</option><option>Crunch declinado</option><option>Elevacion de piernas</option>
+        <option>Hollow hold (30s)</option><option>Plancha (60s)</option><option>Russian twist (con peso)</option>
+      </optgroup>
+      <optgroup label="── Isométricos ──">
+        <option>Wall sit (60s)</option><option>Flexion isometrica baja</option>
+        <option>Dead hang</option><option>Plancha lateral (45s)</option>
+      </optgroup>
+      <optgroup label="── Movilidad ──">
+        <option>Estiramientos activos (5min)</option><option>Deep squat hold (60s)</option>
+        <option>Jefferson curl</option><option>CARs (hombro/cadera)</option><option>Animal flow basico</option>
+      </optgroup>
+      <optgroup label="── Habilidades Calisténicas ──">
+        <option>L-sit (20s)</option><option>Front lever prog.</option><option>Back lever prog.</option>
+        <option>Handstand libre (20s)</option><option>Planche prog.</option>
+      </optgroup>
+      <optgroup label="── Grip ──">
+        <option>Handgripper</option>
+      </optgroup>
+      <optgroup label="── Cardio / HIIT ──">
+        <option>Saltos de tijera</option><option>Skipping bajo</option><option>Skipping alto</option>
+        <option>Correr 1 km</option><option>Bicicleta 20 min</option><option>HIIT 10 min</option>
+        <option>Sprint</option><option>Salto vertical</option>
+      </optgroup>
+    </select>
+    <button class="btn-entrenar" onclick="entrenar()">⚔️ ENTRENAR</button>
+    <div id="bono-info"></div>
+  </div>
+
+</div><!-- /view-card -->
+
+<!-- ══════════════ VISTA: RANKING ══════════════ -->
+<div id="view-ranking">
+  <div class="card">
+    <div class="ranking-header">
+      <h2 style="margin:0;border:none;padding:0;">🏆 Tabla de Líderes</h2>
+      <button class="btn-refresh" onclick="cargarRanking()">↻ Actualizar</button>
+    </div>
+    <div id="ranking-list"><div class="rank-empty">Cargando...</div></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const statKeys=['fuerza','resMus','potencia','movilidad','cardio','psico','det'];
+const statEmojis={fuerza:'⚔️',resMus:'💪',potencia:'⚡',movilidad:'🤸',cardio:'❤️',psico:'🧠',det:'🔥'};
+
+// ── Rangos individuales ──
+const RANGOS_IND=[
+  {min:0,   max:50,   id:'latente',    titulo:'Latente',    bono:0},
+  {min:51,  max:100,  id:'despierto',  titulo:'Despierto',  bono:0},
+  {min:101, max:200,  id:'forjado',    titulo:'Forjado',    bono:0.05},
+  {min:201, max:350,  id:'guerrero',   titulo:'Guerrero',   bono:0.10},
+  {min:351, max:600,  id:'epico',      titulo:'ÉPICO',      bono:0.15},
+  {min:601, max:1000, id:'legendario', titulo:'LEGENDARIO', bono:0.20},
+  {min:1001,max:Infinity,id:'mito',   titulo:'✦ MITO',     bono:0.30}
+];
+const RANGOS_GEN=[
+  {min:0,    max:350,  titulo:'Humano Latente',            pasiva:'Sin beneficios.'},
+  {min:351,  max:700,  titulo:'Humano Forjado',            pasiva:'+5% XP total en cada sesión.'},
+  {min:701,  max:1400, titulo:'Guerrero Integral',         pasiva:'+10% XP total en cada sesión.'},
+  {min:1401, max:2450, titulo:'Campeón del Esfuerzo',      pasiva:'1 ejercicio extra por sesión cuenta para todas las stats.'},
+  {min:2451, max:4200, titulo:'ÉPICO — Avatar del Límite', pasiva:'1 sesión semanal con bono ×1.25 (a elección).'},
+  {min:4201, max:7000, titulo:'LEGENDARIO — Mito Viviente',pasiva:'RM semanal duplicado en registros de progresión.'},
+  {min:7001, max:Infinity,titulo:'★ SINGULARIDAD HUMANA', pasiva:'+30% a todas las ganancias de forma permanente.'}
+];
+
+function getRangoInd(val){
+  for(let r of RANGOS_IND) if(val>=r.min&&val<=r.max) return r;
+  return RANGOS_IND[RANGOS_IND.length-1];
+}
+function getRangoGen(total){
+  for(let r of RANGOS_GEN) if(total>=r.min&&total<=r.max) return r;
+  return RANGOS_GEN[RANGOS_GEN.length-1];
+}
+function getStats(){
+  let s={};
+  statKeys.forEach(k=>{s[k]=parseFloat(document.getElementById(k).value)||0;});
+  return s;
+}
+function getBonoTotal(statKey){
+  let val=parseFloat(document.getElementById(statKey).value)||0;
+  let rind=getRangoInd(val);
+  let total=Object.values(getStats()).reduce((a,b)=>a+b,0);
+  let rgen=getRangoGen(total);
+  let bonoGen=rgen.min>=7001?0.30:0;
+  return 1+rind.bono+bonoGen;
+}
+function cambiarStat(id,delta){
+  let el=document.getElementById(id);
+  let val=(parseFloat(el.value)||0)+delta;
+  if(val<0)val=0;
+  el.value=val.toFixed(2);
+  recalcularTotal();
+  mostrarToast((delta>0?'+1 ':'-1 ')+id);
+}
+function recalcularTotal(){
+  let s=getStats();
+  let total=Object.values(s).reduce((a,b)=>a+b,0);
+  document.getElementById('total').innerText=total.toFixed(2);
+  actualizarRangos(s,total);
+  calcularEscalas(total);
+}
+function actualizarRangos(s,total){
+  statKeys.forEach(k=>{
+    let r=getRangoInd(s[k]);
+    let badge=document.getElementById('rango-'+k);
+    badge.textContent=r.titulo;
+    badge.className='rango-badge '+r.id;
+    badge.title=r.desc||'';
+  });
+  let rg=getRangoGen(total);
+  document.getElementById('rg-titulo').textContent=rg.titulo;
+  document.getElementById('rg-pasiva').textContent='⚡ '+rg.pasiva;
+  let box=document.getElementById('rango-general-box');
+  const bgMap={'Humano Latente':'#1a1a2e','Humano Forjado':'#0d1f1a','Guerrero Integral':'#1a1a00','Campeón del Esfuerzo':'#1a0d00','ÉPICO — Avatar del Límite':'#1a0800','LEGENDARIO — Mito Viviente':'#1a0010','★ SINGULARIDAD HUMANA':'#120020'};
+  const colorMap={'Humano Latente':'#aaaaaa','Humano Forjado':'#55cc88','Guerrero Integral':'#dddd44','Campeón del Esfuerzo':'#ffaa00','ÉPICO — Avatar del Límite':'#ff6644','LEGENDARIO — Mito Viviente':'#ff4422','★ SINGULARIDAD HUMANA':'#ee66ff'};
+  box.style.background=bgMap[rg.titulo]||'#111122';
+  document.getElementById('rg-titulo').style.color=colorMap[rg.titulo]||'#00ffaa';
+}
+
+const ejercicios={
+  "Flexiones":{fuerza:0.05,resMus:0.07,potencia:0.01,movilidad:0,cardio:0.02,psico:0,det:0},
+  "Flexión de Diamante":{fuerza:0.06,resMus:0.08,potencia:0.02,movilidad:0,cardio:0.01,psico:0,det:0},
+  "Flexión de puños":{fuerza:0.05,resMus:0.07,potencia:0.03,movilidad:0,cardio:0.02,psico:0,det:0},
+  "Flexión arquera":{fuerza:0.08,resMus:0.09,potencia:0.03,movilidad:0,cardio:0.02,psico:0.01,det:0},
+  "Flexión explosiva":{fuerza:0.06,resMus:0.06,potencia:0.08,movilidad:0,cardio:0.03,psico:0.015,det:0},
+  "Flexión pike":{fuerza:0.10,resMus:0.08,potencia:0.04,movilidad:0.01,cardio:0.04,psico:0.02,det:0},
+  "Dominadas":{fuerza:0.08,resMus:0.09,potencia:0.02,movilidad:0,cardio:0.01,psico:0.01,det:0.02},
+  "Dominadas asistidas":{fuerza:0.05,resMus:0.07,potencia:0.01,movilidad:0,cardio:0.02,psico:0.01,det:0.02},
+  "Dominadas negativas":{fuerza:0.06,resMus:0.08,potencia:0.02,movilidad:0,cardio:0.02,psico:0.01,det:0.02},
+  "Dominadas archer":{fuerza:0.10,resMus:0.10,potencia:0.04,movilidad:0,cardio:0.02,psico:0.01,det:0.02},
+  "Dominadas explosivas":{fuerza:0.09,resMus:0.08,potencia:0.07,movilidad:0,cardio:0.04,psico:0.015,det:0.02},
+  "Muscle Up":{fuerza:0.10,resMus:0.12,potencia:0.10,movilidad:0,cardio:0.06,psico:0.05,det:0.05},
+  "Curl barra":{fuerza:0.04,resMus:0.04,potencia:0,movilidad:0,cardio:0,psico:0,det:0,escalaKg:true},
+  "Curl mancuerna":{fuerza:0.04,resMus:0.04,potencia:0,movilidad:0,cardio:0,psico:0,det:0,escalaKg:true},
+  "Curl unilateral":{fuerza:0.05,resMus:0.05,potencia:0,movilidad:0,cardio:0,psico:0,det:0,escalaKg:true,unilateral:true},
+  "Curl martillo":{fuerza:0.04,resMus:0.04,potencia:0,movilidad:0,cardio:0,psico:0,det:0,escalaKg:true},
+  "Curl concentrado":{fuerza:0.04,resMus:0.05,potencia:0,movilidad:0,cardio:0,psico:0,det:0,escalaKg:true,unilateral:true},
+  "Press hombro":{fuerza:0.05,resMus:0.04,potencia:0.04,movilidad:0,cardio:0,psico:0,det:0,escalaKg:true,unilateral:true},
+  "Elevaciones laterales":{fuerza:0.04,resMus:0.05,potencia:0,movilidad:0,cardio:0,psico:0,det:0,escalaKg:true,unilateral:true},
+  "Remo mancuerna":{fuerza:0.05,resMus:0.05,potencia:0.04,movilidad:0,cardio:0,psico:0,det:0,escalaKg:true,unilateral:true},
+  "Peso muerto":{fuerza:0.06,resMus:0.04,potencia:0.05,movilidad:0,cardio:0,psico:0,det:0,escalaKg:true,pesadoX:1.5},
+  "Sentadilla libre":{fuerza:0.05,resMus:0.08,potencia:0.02,movilidad:0.03,cardio:0,psico:0,det:0},
+  "Goblet":{fuerza:0.06,resMus:0.09,potencia:0.03,movilidad:0.04,cardio:0,psico:0,det:0},
+  "Frontal":{fuerza:0.07,resMus:0.09,potencia:0.03,movilidad:0.05,cardio:0,psico:0,det:0},
+  "Búlgara":{fuerza:0.08,resMus:0.10,potencia:0.04,movilidad:0.05,cardio:0,psico:0,det:0},
+  "Con salto":{fuerza:0.06,resMus:0.07,potencia:0.09,movilidad:0.03,cardio:0,psico:0,det:0},
+  "Pistol squat":{fuerza:0.12,resMus:0.12,potencia:0.05,movilidad:0.08,cardio:0,psico:0,det:0},
+  "Crunch":{fuerza:0.05,resMus:0.01,potencia:0.02,movilidad:0,cardio:0,psico:0,det:0},
+  "Crunch declinado":{fuerza:0.06,resMus:0.02,potencia:0.03,movilidad:0,cardio:0,psico:0,det:0},
+  "Elevacion de piernas":{fuerza:0.07,resMus:0.02,potencia:0.03,movilidad:0,cardio:0,psico:0,det:0},
+  "Hollow hold (30s)":{fuerza:0.08,resMus:0.02,potencia:0.05,movilidad:0,cardio:0,psico:0,det:0},
+  "Plancha (60s)":{fuerza:0.09,resMus:0.03,potencia:0.06,movilidad:0,cardio:0,psico:0,det:0},
+  "Russian twist (con peso)":{fuerza:0.07,resMus:0.02,potencia:0.04,movilidad:0,cardio:0,psico:0,det:0},
+  "Wall sit (60s)":{fuerza:0.10,resMus:0.08,potencia:0,movilidad:0,cardio:0,psico:0.06,det:0.08},
+  "Flexion isometrica baja":{fuerza:0.08,resMus:0.06,potencia:0,movilidad:0,cardio:0,psico:0.06,det:0.07},
+  "Dead hang":{fuerza:0.07,resMus:0.08,potencia:0,movilidad:0,cardio:0,psico:0.05,det:0.06},
+  "Plancha lateral (45s)":{fuerza:0.08,resMus:0.06,potencia:0,movilidad:0,cardio:0,psico:0.04,det:0.07},
+  "Estiramientos activos (5min)":{fuerza:0,resMus:0,potencia:0,movilidad:0.06,cardio:0,psico:0.02,det:0},
+  "Deep squat hold (60s)":{fuerza:0,resMus:0,potencia:0,movilidad:0.08,cardio:0,psico:0.03,det:0},
+  "Jefferson curl":{fuerza:0.02,resMus:0,potencia:0,movilidad:0.10,cardio:0,psico:0.04,det:0},
+  "CARs (hombro/cadera)":{fuerza:0.03,resMus:0,potencia:0,movilidad:0.07,cardio:0,psico:0.03,det:0},
+  "Animal flow basico":{fuerza:0,resMus:0,potencia:0,movilidad:0.08,cardio:0,psico:0.05,det:0},
+  "L-sit (20s)":{fuerza:0.08,resMus:0.06,potencia:0.05,movilidad:0.05,cardio:0,psico:0.06,det:0.07},
+  "Front lever prog.":{fuerza:0.12,resMus:0.08,potencia:0.05,movilidad:0.10,cardio:0,psico:0.06,det:0.08},
+  "Back lever prog.":{fuerza:0.12,resMus:0.08,potencia:0.05,movilidad:0.10,cardio:0,psico:0.06,det:0.08},
+  "Handstand libre (20s)":{fuerza:0.05,resMus:0.08,potencia:0.05,movilidad:0.06,cardio:0,psico:0.07,det:0.08},
+  "Planche prog.":{fuerza:0.15,resMus:0.06,potencia:0.06,movilidad:0.05,cardio:0,psico:0.07,det:0.08},
+  "Handgripper":{fuerza:0,resMus:0,potencia:0,movilidad:0,cardio:0,psico:0,det:0,grip:true},
+  "Saltos de tijera":{fuerza:0,resMus:0.005,potencia:0.005,movilidad:0,cardio:0.005,psico:0,det:0},
+  "Skipping bajo":{fuerza:0,resMus:0.005,potencia:0.005,movilidad:0,cardio:0.005,psico:0,det:0},
+  "Skipping alto":{fuerza:0,resMus:0.006,potencia:0.006,movilidad:0,cardio:0.006,psico:0,det:0},
+  "Correr 1 km":{fuerza:0,resMus:0.06,potencia:0.03,movilidad:0,cardio:0.10,psico:0,det:0.02},
+  "Bicicleta 20 min":{fuerza:0,resMus:0.08,potencia:0.02,movilidad:0,cardio:0.20,psico:0,det:0.02},
+  "HIIT 10 min":{fuerza:0.05,resMus:0.12,potencia:0.04,movilidad:0,cardio:0.25,psico:0.05,det:0.03},
+  "Sprint":{fuerza:0.02,resMus:0.15,potencia:0.15,movilidad:0,cardio:0.20,psico:0.10,det:0.04},
+  "Salto vertical":{fuerza:0.02,resMus:0.02,potencia:0.10,movilidad:0,cardio:0.15,psico:0.05,det:0.05}
+};
+
+function entrenar(){
+  let reps=parseFloat(document.getElementById('reps').value)||0;
+  let kg=parseFloat(document.getElementById('kg').value)||0;
+  let nombre=document.getElementById('ejercicio').value;
+  let ej=ejercicios[nombre];
+  if(!ej||reps===0){mostrarToast('⚠️ Ingresa repeticiones');return;}
+  if(ej.grip){
+    if(kg<=0){mostrarToast('⚠️ Ingresa kg del gripper');return;}
+    let base=kg/2;
+    let adds={fuerza:0.0007*base*reps,resMus:0.001*base*reps,psico:0.00056*base*reps,det:0.0003*base*reps};
+    let bt=[];
+    Object.entries(adds).forEach(([k,v])=>{
+      let b=getBonoTotal(k);let el=document.getElementById(k);
+      el.value=((parseFloat(el.value)||0)+v*b).toFixed(4);
+      if(b>1)bt.push(k+' ×'+b.toFixed(2));
+    });
+    recalcularTotal();mostrarToast('✅ Handgripper ('+kg+'kg) ×'+reps);mostrarBonoInfo(bt);return;
+  }
+  let mult=ej.unilateral?1.25:1;let pesadoX=ej.pesadoX||1;let bt=[];
+  statKeys.forEach(k=>{
+    let el=document.getElementById(k);let actual=parseFloat(el.value)||0;
+    let base=(ej[k]||0)*mult;if(base===0)return;
+    let b=getBonoTotal(k);el.value=(actual+reps*base*b).toFixed(2);
+    if(b>1)bt.push(k+' ×'+b.toFixed(2));
+  });
+  if(kg>0){
+    if(ej.escalaKg){
+      ['fuerza','resMus'].forEach((k,i)=>{
+        let f=[0.0007*pesadoX,0.001];let el=document.getElementById(k);let b=getBonoTotal(k);
+        el.value=((parseFloat(el.value)||0)+kg*f[i]*reps*b).toFixed(2);
+      });
+    } else {
+      let add={fuerza:kg*0.002,resMus:kg*0.0015,potencia:kg*0.0018,cardio:kg*0.0006};
+      Object.entries(add).forEach(([k,v])=>{
+        let el=document.getElementById(k);let b=getBonoTotal(k);
+        el.value=((parseFloat(el.value)||0)+v*b).toFixed(2);
+      });
+    }
+  }
+  recalcularTotal();
+  mostrarToast('✅ '+reps+' reps de '+nombre+(ej.unilateral?' (×1.25)':''));
+  mostrarBonoInfo(bt);
+}
+
+function mostrarBonoInfo(lista){
+  let div=document.getElementById('bono-info');
+  if(!lista.length){div.style.display='none';return;}
+  div.style.display='block';
+  div.textContent='🏆 Bonos de rango: '+lista.join(', ');
+}
+
+// ── Escalas ──
+function calcularEscalas(total){
+  let peligro,poder,titulo;
+  if(total<600) peligro=Math.floor(total/100)+' Goblins';
+  else if(total<1000) peligro=Math.floor((total-600)/120+1)+' Orcos';
+  else if(total<5000) peligro=Math.floor((total-1000)/150+1)+' Orcos Élite';
+  else peligro='Amenaza Mayor';
+  if(total<500) poder='Goblin';
+  else if(total<800) poder='Guerrero Goblin';
+  else if(total<1200) poder='Soldado Orco';
+  else if(total<2000) poder='Orco Élite';
+  else poder='Entidad Mayor';
+  if(total<350) titulo='Humano Latente';
+  else if(total<700) titulo='Humano Forjado';
+  else if(total<1400) titulo='Guerrero Integral';
+  else if(total<2450) titulo='Campeón del Esfuerzo';
+  else titulo='Avatar del Límite';
+  document.getElementById('peligro').innerText=peligro;
+  document.getElementById('poder').innerText=poder;
+  document.getElementById('titulo').innerText=titulo;
+}
+
+// ── Vistas ──
+function setView(v){
+  document.getElementById('view-card').style.display=v==='card'?'block':'none';
+  document.getElementById('view-ranking').style.display=v==='ranking'?'block':'none';
+  document.getElementById('btn-card').className='nav-btn'+(v==='card'?' active':'');
+  document.getElementById('btn-ranking').className='nav-btn'+(v==='ranking'?' active':'');
+  if(v==='ranking') cargarRanking();
+}
+
+async function guardarPerfil(){
+  let nombre=(document.getElementById('save-nombre').value||'').trim();
+  if(!nombre){mostrarToast('⚠️ Escribe tu nombre');return;}
+  let s=getStats();
+  let total=Object.values(s).reduce((a,b)=>a+b,0);
+  let rg=getRangoGen(total);
+  let perfil={nombre,stats:s,total:parseFloat(total.toFixed(2)),rangoGen:rg.titulo,ts:Date.now()};
+  let key='jugador:'+nombre.toLowerCase().replace(/\s+/g,'-');
+  try{
+    let status=document.getElementById('save-status');
+    status.textContent='Guardando...';
+    await window.storage.set(key,JSON.stringify(perfil),true);
+    status.textContent='✅ Guardado como "'+nombre+'"';
+    mostrarToast('💾 Perfil guardado');
+  }catch(e){
+    document.getElementById('save-status').textContent='❌ Error al guardar';
+  }
+}
+
+// ── Cargar ranking ──
+async function cargarRanking(){
+  let list=document.getElementById('ranking-list');
+  list.innerHTML='<div class="rank-empty">Cargando...</div>';
+  try{
+    let keys=await window.storage.list('jugador:',true);
+    if(!keys||!keys.keys||keys.keys.length===0){
+      list.innerHTML='<div class="rank-empty">Nadie en el ranking aún.<br>¡Guarda tu perfil para aparecer aquí!</div>';
+      return;
+    }
+    let jugadores=[];
+    for(let k of keys.keys){
+      try{
+        let r=await window.storage.get(k,true);
+        if(r&&r.value) jugadores.push(JSON.parse(r.value));
+      }catch(e){}
+    }
+    jugadores.sort((a,b)=>b.total-a.total);
+    let html='';
+    jugadores.forEach((j,i)=>{
+      let medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':`<span style="font-size:0.9rem;color:#666;">${i+1}</span>`;
+      let cardClass=i===0?'gold':i===1?'silver':i===2?'bronze':'';
+      let statsHtml=Object.entries(j.stats||{}).map(([k,v])=>
+        `<span class="rsm">${statEmojis[k]||''} ${parseFloat(v).toFixed(0)}</span>`
+      ).join('');
+      let rg=getRangoGen(j.total);
+      let rgColor={'Humano Latente':'#aaa','Humano Forjado':'#55cc88','Guerrero Integral':'#dddd44','Campeón del Esfuerzo':'#ffaa00','ÉPICO — Avatar del Límite':'#ff6644','LEGENDARIO — Mito Viviente':'#ff4422','★ SINGULARIDAD HUMANA':'#ee66ff'}[rg.titulo]||'#aaddc0';
+      html+=`<div class="rank-card ${cardClass}">
+        <div class="rank-pos">${medal}</div>
+        <div class="rank-info">
+          <div class="rank-name">${j.nombre}</div>
+          <div class="rank-titulo" style="color:${rgColor};">${rg.titulo}</div>
+          <div class="rank-stats-mini">${statsHtml}</div>
+        </div>
+        <div class="rank-total">${parseFloat(j.total).toFixed(0)}</div>
+      </div>`;
+    });
+    list.innerHTML=html;
+  }catch(e){
+    list.innerHTML='<div class="rank-empty">Error al cargar el ranking.</div>';
+  }
+}
+
+// ── Toast ──
+function mostrarToast(msg){
+  let t=document.getElementById('toast');t.innerText=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+recalcularTotal();
+</script>
+</body>
+</html>
